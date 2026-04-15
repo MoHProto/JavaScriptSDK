@@ -1,6 +1,11 @@
 import { extraKeyToHeaderName } from "./extraHeaders";
 
-export type MoHProtoStatus = "success" | "unauthorized" | "error" | "redirect";
+export type MoHProtoStatus =
+  | "success"
+  | "unauthorized"
+  | "error"
+  | "redirect"
+  | "input";
 
 export type MoHProtoResponse = {
   /**
@@ -52,6 +57,11 @@ export type MoHProtoResponse = {
    * Create a redirect response (`302 Found`, `Location` header).
    */
   redirect(path: string): MoHProtoResponse;
+
+  /**
+   * Reply-with-input response (`449 Reply With`, body is the prompt or form spec).
+   */
+  input(body: string): MoHProtoResponse;
 };
 
 class MoHProtoResponseBuilder {
@@ -113,6 +123,13 @@ class MoHProtoResponseBuilder {
       return new Response(this.body, { status: 302, headers });
     }
 
+    if (this.status === "input") {
+      const headers = new Headers();
+      headers.set("Content-Type", "text/markdown; charset=utf-8");
+      this.#applyExtraHeaders(headers);
+      return new Response(this.body, { status: 449, statusText: "Reply With", headers });
+    }
+
     const status =
       this.status === "success" ? 200 : this.status === "unauthorized" ? 401 : 500;
     const headers = new Headers();
@@ -133,6 +150,13 @@ class MoHProtoResponseBuilder {
   redirect(path: string): this {
     this.status = "redirect";
     this.redirectPath = path;
+    return this;
+  }
+
+  input(body: string): this {
+    this.status = "input";
+    this.redirectPath = undefined;
+    this.body = body;
     return this;
   }
 }

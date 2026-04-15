@@ -1,3 +1,4 @@
+import "./nobleSha512";
 import { verify } from "@noble/ed25519";
 import { extraKeyToHeaderName } from "./extraHeaders";
 import type { MoHProtoRequest } from "./request";
@@ -17,7 +18,8 @@ export type MoHProtoHandlerOptions = {
   title: string;
   icon?: string;
   root?: string;
-
+  
+  fetch?: typeof fetch;
   handler: (req: MoHProtoRequest) => Promise<MoHProtoResponse | string>;
   publicKeyGetter: (sub: string) => Promise<string | null>;
   notifyUrlSetter: (sub: string, url: string) => Promise<void>;
@@ -38,9 +40,11 @@ type AuthResult =
 
 export class MoHProtoHandler {
   readonly #opts: MoHProtoHandlerOptions;
+  readonly #fetchImpl: typeof fetch;
 
   constructor(opts: MoHProtoHandlerOptions) {
     this.#opts = opts;
+    this.#fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
   }
 
   /**
@@ -55,7 +59,7 @@ export class MoHProtoHandler {
     if (!notifyUrl) {
       return;
     }
-    const res = await globalThis.fetch(notifyUrl, {
+    const res = await this.#fetchImpl(notifyUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain; charset=utf-8" },
       body,

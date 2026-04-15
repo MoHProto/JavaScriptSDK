@@ -1,3 +1,4 @@
+import "./nobleSha512";
 import { getPublicKeyAsync, signAsync } from "@noble/ed25519";
 import { parseMoHExtraHeaders } from "./extraHeaders";
 import type { MoHProtoResponse } from "./response";
@@ -211,6 +212,9 @@ export class MoHProtoClient {
     const extra = parseMoHExtraHeaders(res.headers);
     if (res.status === 401) {
       return response(body, "unauthorized", extra).unauthorized();
+    }
+    if (res.status === 449) {
+      return response(body, "input", extra).input(body);
     }
     if (res.status === 302 || res.status === 301 || res.status === 303 || res.status === 307 || res.status === 308) {
       const loc = res.headers.get("Location") ?? "";
